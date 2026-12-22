@@ -1,0 +1,7 @@
+order_date,amount,region,note
+2026-01-01,$120.50,North,Good
+2026-01-02,$240.00,South,N/A
+2026-01-03,$95.25,East,Regular
+2026-01-04,null,West,Missing price
+2026-01-05,"$1,450.00",North,Bulk order
+2026-01-06,$110.00,South,-

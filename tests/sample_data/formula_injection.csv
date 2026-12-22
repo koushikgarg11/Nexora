@@ -1,0 +1,4 @@
+name,formula
+safe,hello
+bad,=CMD|' /C calc'!A0
+plus,+SUM(1,2)

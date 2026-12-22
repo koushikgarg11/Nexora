@@ -1,0 +1,99 @@
+# Nexora AI — Finalized Render Blueprint (Phase 11)
+# Ready for manual review and deployment via Render Dashboard -> Blueprints.
+# No secrets are hardcoded; all sensitive values use sync: false or generateValue: true.
+
+databases:
+  - name: nexora-db
+    databaseName: nexora
+    user: nexora_app
+    plan: free # Upgrade to basic-256mb+ for always-on production persistence
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: nexora-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free # Upgrade to starter+ for lower cold-start latency
+    healthCheckPath: /api/v1/health/live
+    preDeployCommand: alembic upgrade head
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nexora-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        sync: false # Generate via: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+      - key: CORS_ORIGINS
+        sync: false # e.g. https://nexora-frontend.onrender.com
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none # Switch to lax when using custom domain sharing registrable site
+      - key: STORAGE_BACKEND
+        value: s3
+      - key: S3_ENDPOINT_URL
+        sync: false # e.g. https://<account_id>.r2.cloudflarestorage.com
+      - key: S3_BUCKET_NAME
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_REGION
+        value: auto
+      - key: DEFAULT_LLM_PROVIDER
+        value: gemini
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: RESEARCH_PROVIDER
+        value: none
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: BRAVE_API_KEY
+        sync: false
+      - key: ENABLE_EXTERNAL_AUTOMATIONS
+        value: "false"
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "25"
+      - key: MAX_UPLOAD_ROWS
+        value: "250000"
+      - key: MAX_UPLOAD_COLUMNS
+        value: "200"
+      - key: LOG_LEVEL
+        value: INFO
+
+  - type: web
+    name: nexora-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false # e.g. https://nexora-backend.onrender.com/api/v1
+      - key: VITE_USE_DEV_FIXTURES
+        value: "false"
