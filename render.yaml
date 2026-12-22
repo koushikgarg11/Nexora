@@ -17,7 +17,6 @@ services:
     dockerfilePath: ./Dockerfile
     plan: free # Upgrade to starter+ for lower cold-start latency
     healthCheckPath: /api/v1/health/live
-    preDeployCommand: alembic upgrade head
     envVars:
       - key: ENVIRONMENT
         value: production
